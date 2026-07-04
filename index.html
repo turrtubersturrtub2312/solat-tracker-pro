@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Solat Tracker pro</title><meta name="title" content="Solat Tracker pro"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penjejak Solat Super App</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary-color: #1abc9c;
+            --border-color: #eeeeee;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a2e;
+            --card-bg: #161625;
+            --text-color: #e0e0e0;
+            --primary-color: #00adb5;
+            --border-color: #2a2a3a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        select, .mood-select {
+            padding: 6px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        .btn-toggle {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        /* Gamification & Streak Styles */
+        .status-bar {
+            background: rgba(26, 188, 156, 0.1);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .streak-fire {
+            color: #e67e22;
+        }
+
+        .progress-bar-container {
+            background: #eee;
+            border-radius: 10px;
+            height: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: var(--primary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* List Styles */
+        .waktu-list {
+            list-style: none;
+            padding: 0;
+            margin: 15px 0;
+        }
+
+        .waktu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .waktu-item.done {
+            background-color: rgba(26, 188, 156, 0.1);
+        }
+
+        .left-zone {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Compass Style */
+        .compass-section {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .compass {
+            width: 120px;
+            height: 120px;
+            border: 3px solid var(--primary-color);
+            border-radius: 50%;
+            margin: 10px auto;
+            position: relative;
+            transition: transform 0.1s ease;
+            background: radial-gradient(circle, transparent 40%, var(--border-color) 100%);
+        }
+
+        .compass::after {
+            content: '▲\nKIBLAT';
+            font-size: 10px;
+            font-weight: bold;
+            color: #e74c3c;
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 180px;
+            margin-top: 15px;
+        }
+
+        .sunnah-section {
+            background: rgba(155, 89, 182, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+    </style>
+
+
+
+    <div class="container">
+        <div class="header-controls">
+            <select id="zon-select" onchange="tukarZon()">
+                <option value="SGR01">Selangor / KL</option>
+                <option value="JHR02">Johor Bahru</option>
+                <option value="PNG01">Pulau Pinang</option>
+                <option value="SBH07">Kota Kinabalu</option>
+                <option value="SWK04">Kuching</option>
+            </select>
+            <button class="btn-toggle" onclick="toggleDarkMode()">🌙 Tema</button>
+        </div>
+
+        <div class="status-bar">
+            <div>Level: <span id="user-level">1</span> (<span id="user-xp">0</span> XP)</div>
+            <div class="streak-fire">🔥 Streak: <span id="user-streak">0</span> Hari</div>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="xp-progress"></div>
+        </div>
+
+        <h2 style="text-align: center; margin: 15px 0 5px 0;">Solat Tracker Pro</h2>
+        <p id="tarikh" style="text-align: center; color: gray; margin: 0 0 15px 0; font-size:0.9rem;"></p>
+
+        <ul class="waktu-list">
+            <li class="waktu-item" id="item-subuh">
+                <div class="left-zone">
+                    <input type="checkbox" id="chk-subuh" onchange="tandaSolat('subuh')">
+                    <span>Subuh (<span id="time-subuh">--:--</span>)</span>
+                </div>
+                <select class="mood-select" id="mood-subuh" onchange="simpanMood('subuh')">
+                    <option value="">Mood Solat</option>
+                    <option value="🤲 Khusyuk">🤲 Khusyuk</option>
+                    <option value="⚡ Tergesa">⚡ Tergesa</option>
+                    <option value="😔 Mengantuk">😔 Mengantuk</option>
+                </select>
+            </li>
+            <li class="waktu-item" id="item-zuhur">
+                <div class="left-zone">
+                    <input type="checkbox" id="chk-zuhur" onchange="tandaSolat('zuhur')">
+                    <span>Zuhur (<span id="time-zuhur">--:--</span>)</span>
+                </div>
+                <select class="mood-select" id="mood-zuhur" onchange="simpanMood('zuhur')">
+                    <option value="">Mood Solat</option>
+                    <option value="🤲 Khusyuk">🤲 Khusyuk</option>
+                    <option value="⚡ Tergesa">⚡ Tergesa</option>
+                    <option value="😊 Tenang">😊 Tenang</option>
+                </select>
+            </li>
+            <li class="waktu-item" id="item-asar">
+                <div class="left-zone">
+                    <input type="checkbox" id="chk-asar" onchange="tandaSolat('asar')">
+                    <span>Asar (<span id="time-asar">--:--</span>)</span>
+                </div>
+                <select class="mood-select" id="mood-asar" onchange="simpanMood('asar')">
+                    <option value="">Mood Solat</option>
+                    <option value="🤲 Khusyuk">🤲 Khusyuk</option>
+                    <option value="⚡ Tergesa">⚡ Tergesa</option>
+                    <option value="💼 Sibuk">💼 Sibuk</option>
+                </select>
+            </li>
+            <li class="waktu-item" id="item-maghrib">
+                <div class="left-zone">
+                    <input type="checkbox" id="chk-maghrib" onchange="tandaSolat('maghrib')">
+                    <span>Maghrib (<span id="time-maghrib">--:--</span>)</span>
+                </div>
+                <select class="mood-select" id="mood-maghrib" onchange="simpanMood('maghrib')">
+                    <option value="">Mood Solat</option>
+                    <option value="🤲 Khusyuk">🤲 Khusyuk</option>
+                    <option value="😊 Tenang">😊 Tenang</option>
+                    <option value="👪 Jemaah">👪 Jemaah</option>
+                </select>
+            </li>
+            <li class="waktu-item" id="item-isyak">
+                <div class="left-zone">
+                    <input type="checkbox" id="chk-isyak" onchange="tandaSolat('isyak')">
+                    <span>Isyak (<span id="time-isyak">--:--</span>)</span>
+                </div>
+                <select class="mood-select" id="mood-isyak" onchange="simpanMood('isyak')">
+                    <option value="">Mood Solat</option>
+                    <option value="🤲 Khusyuk">🤲 Khusyuk</option>
+                    <option value="😔 Penat">😔 Penat</option>
+                    <option value="😊 Tenang">😊 Tenang</option>
+                </select>
+            </li>
+        </ul>
+
+        <div class="sunnah-section">
+            <h4 style="margin: 0 0 10px 0; color: #8e44ad;">✨ Amalan Sunat Hari Ini</h4>
+            <div id="sunnah-content">Memuatkan amalan sunat...</div>
+        </div>
+
+        <div class="compass-section">
+            <h4 style="margin: 5px 0;">🧭 Kompas Kiblat (Telefon Pintar)</h4>
+            <div class="compass" id="kompas-bulatan"></div>
+            <small style="color:gray;">Sila pusingkan peranti anda</small>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="cartaSolat"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let waktuSolatSemasa = {};
+        let myChart;
+        let userXP = parseInt(localStorage.getItem('userXP')) || 0;
+        let userLevel = parseInt(localStorage.getItem('userLevel')) || 1;
+        let userStreak = parseInt(localStorage.getItem('userStreak')) || 0;
+
+        // Ambil Waktu Solat API
+        async function dapatkanWaktuSolat(zon = 'SGR01') {
+            try {
+                const respon = await fetch(`https://mizan.com.my/api/v1/solat/${zon}`);
+                const data = await respon.json();
+                document.getElementById('tarikh').innerText = `${data.zone_name} | ${data.waktu_solat[0].date}`;
+                
+                const jadual = data.waktu_solat[0]; 
+                waktuSolatSemasa = { subuh: jadual.subuh, zuhur: jadual.zuhur, asar: jadual.asar, maghrib: jadual.maghrib, isyak: jadual.isyak };
+
+                for (let solat in waktuSolatSemasa) {
+                    document.getElementById(`time-${solat}`).innerText = waktuSolatSemasa[solat];
+                }
+            } catch (ralat) {
+                document.getElementById('tarikh').innerText = "Gagal memuatkan waktu solat.";
+            }
+        }
+
+        function tukarZon() {
+            dapatkanWaktuSolat(document.getElementById('zon-select').value);
+        }
+
+        // Tanda Solat + Update XP (Gamification)
+        function tandaSolat(solat) {
+            const chk = document.getElementById(`chk-${solat}`);
+            const item = document.getElementById(`item-${solat}`);
+
+            if (chk.checked) {
+                item.classList.add('done');
+                localStorage.setItem(solat, 'telah_solat');
+                tambahXP(10);
+            } else {
+                item.classList.remove('done');
+                localStorage.removeItem(solat);
+                tambahXP(-10);
+            }
+            kemaskiniCarta();
+            semakKiraanStreak();
+        }
+
+        // Fungsi XP & Leveling
+        function tambahXP(amaun) {
+            userXP += amaun;
+            if (userXP < 0) userXP = 0;
+            
+            // Formula naik level sederhana (setiap 50 XP naik level)
+            userLevel = Math.floor(userXP / 50) + 1;
+            
+            localStorage.setItem('userXP', userXP);
+            localStorage.setItem('userLevel', userLevel);
+            kemaskiniXPUi();
+        }
+
+        function kemaskiniXPUi() {
+            document.getElementById('user-xp').innerText = userXP;
+            document.getElementById('user-level').innerText = userLevel;
+            const progressPercent = (userXP % 50) * 2; 
+            document.getElementById('xp-progress').style.width = `${progressPercent}%`;
+        }
+
+        // Jurnal Emosi
+        function simpanMood(solat) {
+            const moodVal = document.getElementById(`mood-${solat}`).value;
+            localStorage.setItem(`mood-${solat}`, moodVal);
+        }
+
+        // Checklist Amalan Sunat Dinamik
+        function janaAmalanSunat() {
+            const hari = new Date().getDay(); // 0 = Ahad, 5 = Jumaat dll
+            const ruangSunnah = document.getElementById('sunnah-content');
+            
+            let senaraiHtml = "";
+            if (hari === 5) { // Hari Jumaat
+                senaraiHtml = "🔲 Membaca Surah Al-Kahfi<br>🔲 Memperbanyakkan Selawat<br>🔲 Mandi Sunat Jumaat";
+            } else if (hari === 1 || hari === 4) { // Isnin atau Khamis
+                senaraiHtml = "🔲 Niat Puasa Sunat Isnin/Khamis<br>🔲 Solat Sunat Rawatib";
+            } else {
+                senaraiHtml = "🔲 Solat Sunat Dhuha<br>🔲 Amalan Sedekah Subuh<br>🔲 Membaca Al-Mulk sebelum tidur";
+            }
+            ruangSunnah.innerHTML = senaraiHtml;
+        }
+
+        // Kompas Kiblat Digital (Sensor Telefon)
+        function aktifkanKompas() {
+            const kompasBulatan = document.getElementById('kompas-bulatan');
+            if (window.DeviceOrientationEvent) {
+                window.addEventListener('deviceorientationabsolute', (e) => {
+                    let heading = e.alpha || e.webkitCompassHeading;
+                    if (heading !== undefined) {
+                        // Anggaran kasar arah kiblat dari Malaysia (lebih kurang 292 darjah)
+                        let kiblatArah = (360 - heading) + 292;
+                        kompasBulatan.style.transform = `rotate(${kiblatArah}deg)`;
+                    }
+                }, true);
+            }
+        }
+
+        // Sistem Pengiraan Streak
+        function semakKiraanStreak() {
+            const senaraiSolat = ['subuh', 'zuhur', 'asar', 'maghrib', 'isyak'];
+            let semuaSelesai = senaraiSolat.every(solat => document.getElementById(`chk-${solat}`).checked);
+            
+            let tarikhHariIni = new Date().toDateString();
+            let tarikhTerakhirLengkap = localStorage.getItem('tarikhTerakhirLengkap');
+
+            if (semuaSelesai && tarikhTerakhirLengkap !== tarikhHariIni) {
+                userStreak += 1;
+                localStorage.setItem('userStreak', userStreak);
+                localStorage.setItem('tarikhTerakhirLengkap', tarikhHariIni);
+                document.getElementById('user-streak').innerText = userStreak;
+            }
+        }
+
+        // Mod Malam
+        function toggleDarkMode() {
+            const temaSemasa = document.body.getAttribute('data-theme');
+            if (temaSemasa === 'dark') {
+                document.body.removeAttribute('data-theme');
+                localStorage.setItem('tema', 'light');
+            } else {
+                document.body.setAttribute('data-theme', 'dark');
+                localStorage.setItem('tema', 'dark');
+            }
+        }
+
+        // Muat semua Data
+        function muatDataDisimpan() {
+            const senaraiSolat = ['subuh', 'zuhur', 'asar', 'maghrib', 'isyak'];
+            senaraiSolat.forEach(solat => {
+                if (localStorage.getItem(solat) === 'telah_solat') {
+                    document.getElementById(`chk-${solat}`).checked = true;
+                    document.getElementById(`item-${solat}`).classList.add('done');
+                }
+                const savedMood = localStorage.getItem(`mood-${solat}`);
+                if (savedMood) document.getElementById(`mood-${solat}`).value = savedMood;
+            });
+
+            if (localStorage.getItem('tema') === 'dark') document.body.setAttribute('data-theme', 'dark');
+            document.getElementById('user-streak').innerText = userStreak;
+            kemaskiniXPUi();
+        }
+
+        // Chart.js Setup
+        function binaCarta() {
+            const ctx = document.getElementById('cartaSolat').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: ['Selesai', 'Belum'], datasets: [{ data: [0, 5], backgroundColor: ['#1abc9c', '#e74c3c'] }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            kemaskiniCarta();
+        }
+
+        function kemaskiniCarta() {
+            let selesai = 0;
+            ['subuh', 'zuhur', 'asar', 'maghrib', 'isyak'].forEach(solat => {
+                if (document.getElementById(`chk-${solat}`).checked) selesai++;
+            });
+            myChart.data.datasets[0].data = [selesai, 5 - selesai];
+            myChart.update();
+        }
+
+        window.onload = function() {
+            muatDataDisimpan();
+            dapatkanWaktuSolat();
+            binaCarta();
+            janaAmalanSunat();
+            aktifkanKompas();
+        };
+    </script>
+
+<script src="./script.js"></script></body></html>
